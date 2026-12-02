@@ -1,3 +1,11 @@
+## 2026-12-02
+
+* **Revision**: `Bus::i2cWriteFrom()`'s span check reads as a list of two ints (`array_is_list`, `count === 2`, `is_int` on both) before the length and address checks; same refusals, no behavior change.
+
+* **Requirement**: `ext-posi` `^0.11.1` in composer.json: `i2c_write_from()` calls `memcpy()`, which posi 0.11.0 does not have.
+
+* **Update**: [Helpers → Bus → posix/posi](/architecture/helpers-bus-posix.md), README, AGENTS — `i2c_write_from(I2CBus $bus, string $lead, array $spans): int` / `Bus::i2cWriteFrom()`: the lead and the bytes at `[address, length]` spans as one write message over `I2C_RDWR`, gathered into a `posi_mem_alloc` buffer by `posi_mem_write` and ext-posi's `memcpy` (0.11.1), freed in a `finally`. `i2c_rdwr()` unchanged. The 65535 limit is checked on the lead alone before the spans. 10 passed on Homebrew PHP 8.4 NTS and ZTS against a scratch posi build with `memcpy`.
+
 ## 2026-10-28
 
 * **Version**: 0.11.0 with the Venusian 0.11 ecosystem: `version` 0.11.0, `dev-main` → `0.11.x-dev`, `ext-posi` `^0.11.0`, PHP `~8.4.27||^8.5.12`, docs URLs `0.11.x`, `scrapyard-io/framework` `^0.11.0`. README, AGENTS and the bundle relabelled; CI installs `posi` `^0.11` where it has a workflow. No API change. 5 passed on Homebrew PHP 8.4 NTS and ZTS and on the Pi (8.4 ZTS).

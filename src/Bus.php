@@ -235,6 +235,67 @@ class Bus
         return $readData;
     }
 
+    /**
+     * Send $lead followed by the bytes at each [address, length] span as ONE
+     * write message (one START, one STOP), through I2C_RDWR. The message
+     * buffer is a posi_mem allocation: the lead goes in with posi_mem_write(),
+     * each span with memcpy() at a running offset, so the span bytes never
+     * pass through a PHP string. The addresses are the caller's and must stay
+     * valid until this returns.
+     *
+     * Returns the bytes written (lead plus spans), or -1: when a span is not
+     * a pair of ints with a length of at least 0 and a non-zero address, when
+     * the message is longer than i2c_msg's 16-bit length can say (65535
+     * bytes), or when the ioctl fails (errno in posi_errno()). Nothing goes
+     * to the bus when nothing is to be written: 0 is returned.
+     *
+     * @param  list<array{0: int, 1: int}>  $spans
+     */
+    public static function i2cWriteFrom(I2CBus $bus, string $lead, array $spans): int
+    {
+        $total = strlen($lead);
+        if ($total > 0xFFFF) {
+            return -1;
+        }
+        foreach ($spans as $span) {
+            $pair = is_array($span) && array_is_list($span) && count($span) === 2 && is_int($span[0]) && is_int($span[1]);
+            if (! $pair || $span[1] < 0 || ($span[1] > 0 && $span[0] === 0)) {
+                return -1;
+            }
+            $total += $span[1];
+            if ($total > 0xFFFF) {
+                return -1;
+            }
+        }
+
+        if ($total === 0) {
+            return 0;
+        }
+
+        $buffer = posi_mem_alloc($total);
+        $msgs = posi_mem_alloc(16);
+
+        try {
+            if ($lead !== '') {
+                posi_mem_write($buffer, $lead);
+            }
+            $offset = strlen($lead);
+            foreach ($spans as [$address, $length]) {
+                memcpy($buffer + $offset, $address, $length);
+                $offset += $length;
+            }
+
+            posi_mem_write($msgs, pack('vvvxxQ', $bus->addr, 0, $total, $buffer));
+            $unused = null;
+            $ret = ioctl($bus->fd, I2COpCode::I2C_RDWR->value, ['data' => pack('QVxxxx', $msgs, 1)], $unused);
+
+            return $ret < 0 ? -1 : $total;
+        } finally {
+            posi_mem_free($msgs);
+            posi_mem_free($buffer);
+        }
+    }
+
     private static function i2cIoctlInt(int $fd, I2COpCode $opCode, int $arg): int
     {
         $unused = 0;

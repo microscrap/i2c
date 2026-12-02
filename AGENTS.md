@@ -9,7 +9,7 @@ Bindings-only Composer package over **ext-posi** (`^0.11.0`, the only requiremen
 ## Rules
 
 * Helpers call `Microscrap\Bindings\I2C\Bus` only — do not invent parallel APIs.
-* `Bus` calls ext-posi functions only (`posix_open` / `posix_read` / `posix_write` / `posix_close` / `ioctl` / `posi_mem_*`) and the `O_RDWR` constant — no `Posi\*` classes, no Fabricate remaps — no Fabricate remaps.
+* `Bus` calls ext-posi functions only (`posix_open` / `posix_read` / `posix_write` / `posix_close` / `ioctl` / `posi_mem_*` / `memcpy`) and the `O_RDWR` constant — no `Posi\*` classes, no Fabricate remaps — no Fabricate remaps.
 * Keep helper ↔ `Bus` coverage aligned with README tables; document drift in README / ecosystem docs.
 * Enums in `src/Enums/*` are int-backed with **FULLY UPPERCASE** cases.
 * Prefer `is_null($var)` over `$var === null`.

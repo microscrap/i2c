@@ -80,6 +80,14 @@ if (! function_exists('i2c_get_funcs')) {
     }
 }
 
+if (! function_exists('i2c_write_from')) {
+    /** @param  list<array{0: int, 1: int}>  $spans */
+    function i2c_write_from(I2CBus $bus, string $lead, array $spans): int
+    {
+        return Bus::i2cWriteFrom($bus, $lead, $spans);
+    }
+}
+
 if (! function_exists('i2c_rdwr')) {
     function i2c_rdwr(I2CBus $bus, array $messages): string|false
     {

@@ -183,6 +183,19 @@ Returns the concatenated bytes from every read message in the transaction (empty
 
 The Linux kernel limits a single combined transaction to **42 messages** (`I2C_RDWR_IOCTL_MAX_MSGS`).
 
+#### `i2c_write_from(I2CBus $bus, string $lead, array $spans): int`
+
+Sends `$lead` followed by the bytes at each `[address, length]` span as **one** write message (one START, one STOP), through `I2C_RDWR`. A device that takes leading bytes and data in one write needs this: two writes, or two messages, put a second START on the wire. The message buffer is a `posi_mem_alloc()` allocation; the lead goes in with `posi_mem_write()` and each span with ext-posi's `memcpy()` at a running offset, so the span bytes never pass through a PHP string. The addresses are the caller's and must stay valid until the call returns.
+
+Returns the bytes written (lead plus spans), `0` without touching the bus when there is nothing to write, or `-1` when a span is not a pair of ints with a length of at least `0` and a non-zero address, when the message is longer than `i2c_msg`'s 16-bit length can say (65535 bytes), or when the ioctl fails (`posi_errno()`). The kernel refuses a message over 8192 bytes itself.
+
+```php
+$pixels = posi_mem_alloc(1024);
+// … fill $pixels natively …
+i2c_write_from($bus, "\x40", [[$pixels, 1024]]);
+posi_mem_free($pixels);
+```
+
 ---
 
 ## `I2CBus` data object
@@ -309,6 +322,7 @@ if ($caps & I2CFuncFlag::I2C_FUNC->value) {
 | `i2c_set_timeout` | `(I2CBus $bus, int $timeout): int` |
 | `i2c_get_funcs` | `(I2CBus $bus): int` |
 | `i2c_rdwr` | `(I2CBus $bus, array $messages): string\|false` |
+| `i2c_write_from` | `(I2CBus $bus, string $lead, array $spans): int` |
 | `i2c_smbus_write_quick` | `(I2CBus $bus, SMBusReadWrite $rw): int` |
 | `i2c_smbus_read_byte` | `(I2CBus $bus): int\|false` |
 | `i2c_smbus_write_byte` | `(I2CBus $bus, int $value): int` |
